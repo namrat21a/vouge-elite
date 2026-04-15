@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Booking Confirmation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div class="confirmation-shell">
+    <div class="confirmation-card">
+      <div class="success-pill">Booking Confirmed</div>
+      <h1 id="confirmationTitle">Your trip is successfully booked</h1>
+      <p id="confirmationMessage">We have received your request and sent it for final processing.</p>
+      <div class="booking-summary" id="bookingSummary"></div>
+      <div class="confirmation-actions">
+        <a class="btn btn-primary" href="index.php?page=profile">View Profile</a>
+        <a class="btn btn-outline" id="confirmationSecondary" href="index.php?page=destinations">Book Another Trip</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    const booking = sessionStorage.getItem('voyageEliteBooking');
+    const savedKey = 'voyageEliteBookingSaved';
+
+    if (!booking) {
+      window.location.href = 'index.php?page=destinations';
+    } else {
+      const data = JSON.parse(booking);
+      const isPackage = data.bookingType === 'package';
+      const title = document.getElementById('confirmationTitle');
+      const message = document.getElementById('confirmationMessage');
+      const summary = document.getElementById('bookingSummary');
+      const secondary = document.getElementById('confirmationSecondary');
+
+      if (isPackage) {
+        title.textContent = 'Your package request is confirmed';
+        message.textContent = `Thank you, ${data.name}. Your ${data.packageName} package request has been submitted successfully.`;
+        secondary.textContent = 'View More Packages';
+        secondary.href = 'index.php?page=packages';
+        summary.innerHTML = `
+          <div class="summary-item"><strong>Package</strong>${data.packageName}</div>
+          <div class="summary-item"><strong>Plan Type</strong>${data.planType}</div>
+          <div class="summary-item"><strong>Members</strong>${data.travelers}</div>
+          <div class="summary-item"><strong>Preferred Start</strong>${data.travelDate}</div>
+          <div class="summary-item"><strong>Price</strong>${data.price}</div>
+          <div class="summary-item"><strong>Email</strong>${data.email}</div>
+          <div class="summary-item"><strong>Booking Label</strong>${data.destination}</div>
+          <div class="summary-item"><strong>Notes</strong>${data.notes || 'No special notes added'}</div>
+        `;
+      } else {
+        title.textContent = 'Your trip is successfully booked';
+        message.textContent = `Thank you, ${data.name}. Your ${data.destination} booking is confirmed.`;
+        secondary.textContent = 'Book Another Trip';
+        secondary.href = 'index.php?page=destinations';
+        summary.innerHTML = `
+          <div class="summary-item"><strong>Destination</strong>${data.destination}</div>
+          <div class="summary-item"><strong>Travelers</strong>${data.travelers}</div>
+          <div class="summary-item"><strong>Travel Date</strong>${data.travelDate}</div>
+          <div class="summary-item"><strong>Timing</strong>${data.travelTime || 'Not selected'}</div>
+          <div class="summary-item"><strong>Duration</strong>${data.duration}</div>
+          <div class="summary-item"><strong>Price</strong>${data.price}</div>
+          <div class="summary-item"><strong>Email</strong>${data.email}</div>
+        `;
+      }
+
+      const saveId = `${data.destination}|${data.travelDate}|${data.email}|${data.submittedAt || ''}`;
+      if (sessionStorage.getItem(savedKey) !== saveId) {
+        fetch('save_booking.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(data)
+        })
+          .then(() => sessionStorage.setItem(savedKey, saveId))
+          .catch(() => null);
+      }
+    }
+  </script>
+</body>
+</html>
+
